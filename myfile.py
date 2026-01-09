@@ -27,14 +27,14 @@ import scipy as sp
 V = np.array([[0,0],[0.5,0],[0,0.5],[-0.5,0],[0,-0.5 ], [0.5,0.5],[-0.5,0.5],[-0.5,-0.5],[0.5,-0.5]])
 F = np.array([[0,1,2],[2,3,0],[3,4,0],[0,4,1],[2,1,5],[2,6,3],[3,7,4],[4,8,1]])
 
-print("V:", V)
-print("F:", F)
+# print("V:", V)
+# print("F:", F)
 
-boundary_edges= gpy.boundary_edges(F)
-print("boundary edges:", boundary_edges)
+# boundary_edges= gpy.boundary_edges(F)
+# print("boundary edges:", boundary_edges)
 
-boundary_vertices = gpy.boundary_vertices(F)
-print("boundary vertices:", boundary_vertices)
+# boundary_vertices = gpy.boundary_vertices(F)
+# print("boundary vertices:", boundary_vertices)
 
 # custom implementation of get boundary edges function
 def get_boundary_edges(f):
@@ -70,8 +70,78 @@ def get_boundary_length(v,f):
    return norms.sum()
 
 
-bdry_edges = np.array(get_boundary_edges(F))
-bdry_faces = np.array(get_boundary_faces(F))
+# bdry_edges = np.array(get_boundary_edges(F))
+# bdry_faces = np.array(get_boundary_faces(F))
 
-print(bdry_edges, bdry_faces)
-print(get_boundary_length(V,bdry_edges))
+# print(bdry_edges, bdry_faces)
+# print(get_boundary_length(V,bdry_edges))
+
+
+
+# norms
+#  unit x = x/ norm(x)
+
+# vectors = np.array([[1,2,3],[2,4,6]]) # 
+# # get the norms per vector
+# norms = np.linalg.norm(vectors, axis = 1)[:,None]
+# unit_vectors = vectors / norms
+# print(unit_vectors)
+#  vectors (2,3)
+#  norms (2,1)
+
+# rng = np.random.default_rng(1434251)
+# u1 = rng.random(3)
+# u2 = rng.random(3)
+
+# unit_u1 = u1 /np.linalg.norm(u1)
+
+# u2 = u2 - (np.dot(u2,unit_u1)* unit_u1)
+# print(np.dot(u1,u2))
+
+# returns the unit per face normals
+def my_per_face_normals(F):
+    V_1 = V [F[:,0]]
+    V_2 = V [F[:,1]]
+    V_3 = V [F[:,2]]
+    E_1 = V_1 - V_2
+    E_2 = V_3 - V_2
+    N= np.cross(E_1,E_2)
+    return -N/ np.linalg.norm(N, axis=1)[:, None]
+
+def my_per_vertex_normals(v,f):
+    areas = gpy.doublearea(v,f)/2
+    normals= my_per_face_normals(f)
+    arr=[]
+    for v_idx in range(len(v)):
+        # get all the faces which contain this vertex
+        v_faces=[]
+        mask = np.any(f == v_idx, axis=1)
+        f_indices = np.where(mask)[0]
+        f_areas = areas[f_indices][:,None]
+        f_normals = normals[f_indices]
+        arr+=[np.average(f_areas * f_normals, axis=0)]
+    return np.array(arr)
+          
+        
+V, F = gpy.read_mesh("/Users/jathavanmahendrarajah/sgi-introduction-course/006_shading_perspective/data/spot_low_resolution.obj")
+#  N = gpy.per_vertex_normals(V,F)
+N= my_per_vertex_normals(V,F)
+print(N[0])
+ps.init()
+ps_spot = ps.register_surface_mesh("spot", V, F, smooth_shade=True)
+ps_spot.add_vector_quantity("per-vertex normals", N, defined_on='vertices', enabled=True)
+ps.show()
+
+
+
+        
+        
+    
+
+
+
+
+
+
+        
+    
